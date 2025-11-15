@@ -24,9 +24,9 @@ class TermsServiceStub(object):
                 request_serializer=glossary__pb2.CreateTermRequest.SerializeToString,
                 response_deserializer=glossary__pb2.Term.FromString,
                 )
-        self.DeleteTerm = channel.unary_unary(
-                '/terms.TermsService/DeleteTerm',
-                request_serializer=glossary__pb2.DeleteTermRequest.SerializeToString,
+        self.UpdateTerm = channel.unary_unary(
+                '/terms.TermsService/UpdateTerm',
+                request_serializer=glossary__pb2.UpdateTermRequest.SerializeToString,
                 response_deserializer=glossary__pb2.Term.FromString,
                 )
 
@@ -46,7 +46,7 @@ class TermsServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def DeleteTerm(self, request, context):
+    def UpdateTerm(self, request, context):
         """Missing associated documentation comment in .proto file."""
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -65,9 +65,9 @@ def add_TermsServiceServicer_to_server(servicer, server):
                     request_deserializer=glossary__pb2.CreateTermRequest.FromString,
                     response_serializer=glossary__pb2.Term.SerializeToString,
             ),
-            'DeleteTerm': grpc.unary_unary_rpc_method_handler(
-                    servicer.DeleteTerm,
-                    request_deserializer=glossary__pb2.DeleteTermRequest.FromString,
+            'UpdateTerm': grpc.unary_unary_rpc_method_handler(
+                    servicer.UpdateTerm,
+                    request_deserializer=glossary__pb2.UpdateTermRequest.FromString,
                     response_serializer=glossary__pb2.Term.SerializeToString,
             ),
     }
@@ -115,7 +115,7 @@ class TermsService(object):
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
     @staticmethod
-    def DeleteTerm(request,
+    def UpdateTerm(request,
             target,
             options=(),
             channel_credentials=None,
@@ -125,8 +125,8 @@ class TermsService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/terms.TermsService/DeleteTerm',
-            glossary__pb2.DeleteTermRequest.SerializeToString,
+        return grpc.experimental.unary_unary(request, target, '/terms.TermsService/UpdateTerm',
+            glossary__pb2.UpdateTermRequest.SerializeToString,
             glossary__pb2.Term.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)

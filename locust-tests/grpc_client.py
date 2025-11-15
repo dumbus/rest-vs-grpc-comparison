@@ -8,8 +8,8 @@ from locust import User, task, between
 
 sys.path.append(os.path.join(os.path.dirname(__file__), '..', 'grpc'))
 
-from generated import glossary_pb2
-from generated import glossary_pb2_grpc
+import glossary_pb2
+import glossary_pb2_grpc
 
 import random
 import string
@@ -48,7 +48,7 @@ def calculate_weights():
   """
   Рассчитывает веса задач для распределения нагрузки
   """
-  # 60% - получение, 30% - создание, 10% - удаление
+  # 60% - получение, 30% - создание, 10% - обновление
   return (6, 3, 1)
 
 class GlossaryGrpcUser(User):
@@ -64,7 +64,7 @@ class GlossaryGrpcUser(User):
     self.channel = grpc.insecure_channel('localhost:50051')
     self.stub = glossary_pb2_grpc.TermsServiceStub(self.channel)
 
-  GET_WEIGHT, CREATE_WEIGHT, DELETE_WEIGHT = calculate_weights()
+  GET_WEIGHT, CREATE_WEIGHT, UPDATE_WEIGHT = calculate_weights()
   
   def _fire_request_event(self, name, exception=None):
     """Вспомогательный метод для отправки метрик в Locust"""
@@ -89,25 +89,34 @@ class GlossaryGrpcUser(User):
   def create_term(self):
     """Создать новый термин"""
     try:
-      # Используем общие функции из utils
       new_term_data = generate_random_term()
       new_term = create_grpc_term(new_term_data)
       
-      self.stub.CreateTerm(glossary_pb2.CreateTermRequest(keyword=generate_random_keyword(), term=new_term))
+      self.stub.CreateTerm(glossary_pb2.CreateTermRequest(
+        keyword=generate_random_keyword(), 
+        term=new_term
+      ))
       self._fire_request_event("gRPC Create Term")
     except Exception as e:
       self._fire_request_event("gRPC Create Term", e)
   
-  @task(DELETE_WEIGHT)
-  def delete_term(self):
-    """Удалить случайный термин"""
+  @task(UPDATE_WEIGHT)
+  def update_term(self):
+    """Обновить существующий термин"""
     if not self.terms:
       return
         
     try:
-      term_to_delete = random.choice(self.terms)
-      self.stub.DeleteTerm(glossary_pb2.DeleteTermRequest(keyword=term_to_delete))
-      self._fire_request_event("gRPC Delete Term")
-      self.terms.remove(term_to_delete)
+      term_to_update = random.choice(self.terms)
+      update_data = glossary_pb2.TermUpdate(
+        definition=f"Updated definition for {term_to_update}",
+        source_link=f"https://updated.com/{term_to_update}"
+      )
+      
+      self.stub.UpdateTerm(glossary_pb2.UpdateTermRequest(
+        keyword=term_to_update,
+        term_update=update_data
+      ))
+      self._fire_request_event("gRPC Update Term")
     except Exception as e:
-      self._fire_request_event("gRPC Delete Term", e)
+      self._fire_request_event("gRPC Update Term", e)

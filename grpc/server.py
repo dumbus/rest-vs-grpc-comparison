@@ -37,7 +37,7 @@ class TermsService(glossary_pb2_grpc.TermsServiceServicer):
 
   def GetAllTerms(self, request, context):
     """Получить список всех терминов"""
-    return glossary_pb2.TermList(terms=self.data)  # Исправлено
+    return glossary_pb2.TermList(terms=self.data)
 
   def CreateTerm(self, request, context):
     """Добавить новый термин с описанием"""
@@ -47,26 +47,31 @@ class TermsService(glossary_pb2_grpc.TermsServiceServicer):
     if keyword in self.data:
       context.set_code(grpc.StatusCode.ALREADY_EXISTS)
       context.set_details(f"Термин '{keyword}' уже существует")
-      return glossary_pb2.Term()  # Исправлено
+      return glossary_pb2.Term()
     
     self.data[keyword] = term
-    return term  # Исправлено
+    return term
 
-  def DeleteTerm(self, request, context):
-    """Удалить термин"""
+  def UpdateTerm(self, request, context):
+    """Обновить существующий термин"""
     keyword = request.keyword
+    term_update = request.term_update
     
     if keyword not in self.data:
       context.set_code(grpc.StatusCode.NOT_FOUND)
       context.set_details(f"Термин '{keyword}' не найден")
-      return glossary_pb2.Term()  # Исправлено
+      return glossary_pb2.Term()
     
-    deleted_term = self.data.pop(keyword)
-    return deleted_term  # Исправлено
+    if term_update.definition:
+      self.data[keyword].definition = term_update.definition
+    if term_update.source_link:
+      self.data[keyword].source_link = term_update.source_link
+    
+    return self.data[keyword]
 
 def serve():
   server = grpc.server(futures.ThreadPoolExecutor(max_workers=10))
-  glossary_pb2_grpc.add_TermsServiceServicer_to_server(TermsService(), server)  # Исправлено
+  glossary_pb2_grpc.add_TermsServiceServicer_to_server(TermsService(), server)
   server.add_insecure_port('[::]:50051')
   server.start()
   print("Terms Server started on port 50051")
